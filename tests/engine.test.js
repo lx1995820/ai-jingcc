@@ -65,6 +65,36 @@ test('no backline or explicit target returns no plan; inferred targets never all
   }
 });
 
+test('manual frontliners cannot become carry guesses, even in a corner', () => {
+  const board = Object.assign(blank(), {0:'F', 21:'T', 23:'X'});
+  assert.equal(E.solve(board, bold)?.target.i, undefined);
+  board[6] = 'B';
+  assert.equal(E.solve(board, bold).target.i, 6);
+});
+
+test('unmarked opposite corners show both candidates and assign the open wing to Yasuo', () => {
+  for (const [blocker, side, aim, other] of [[21, 'right', 'G1', 'A1'], [27, 'left', 'A1', 'G1']]) {
+    const board = Object.assign(blank(), {0:'B', 6:'B', [blocker]:'F'});
+    const result = E.solve(board, bold);
+    const lead = result.plans[0];
+    assert.equal(lead.mode, 'split');
+    assert.equal(lead.side, side);
+    assert.match(lead.reason, new RegExp('亚索[^，。]*'+aim+'，永恩[^。]*'+other));
+    for (const plan of result.plans) {
+      assert.match(plan.read, /A1.*G1/);
+      assert.ok(!plan.risk);
+    }
+    const manual = E.solve(E.marked(board, 0, 'C'));
+    assert.match(manual.plans[0].read, /主 C 在 A1/);
+    assert.doesNotMatch(manual.plans[0].read, /待定/);
+  }
+});
+
+test('rear control cannot supply the two frontliners required for a solo lead', () => {
+  assert.notEqual(E.solve(Object.assign(blank(), {0:'C', 2:'X', 3:'X'}), bold).plans[0].mode, 'solo');
+  assert.equal(E.solve(E.sample(0), bold).plans[0].mode, 'solo');
+});
+
 test('practice boards exercise an open wing, split carries, hard CC and a frontline wall', () => {
   const expected = [['pull', 'right'], ['split', 'left'], ['guard', 'right'], ['deep', 'left']];
   expected.forEach(([mode, side], i) => {

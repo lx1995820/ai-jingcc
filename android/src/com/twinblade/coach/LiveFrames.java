@@ -56,6 +56,10 @@ final class LiveFrames {
         if (!value) owner.publish(EMPTY);
     }
     void setCalibrating(boolean value) { calibrating = value; }
+    float[] layoutDefaults(boolean bottom) {
+        ImageReader r = reader;
+        return r == null ? Vision.defaults(bottom) : Vision.defaults(bottom, r.getWidth(), r.getHeight());
+    }
     boolean isLandscape() {
         ImageReader r = reader;
         return visible && r != null && r.getWidth() > r.getHeight();
@@ -114,7 +118,8 @@ final class LiveFrames {
                 if (pixels == null || pixels.length != w * h) pixels = new int[w * h];
                 Image.Plane plane = image.getPlanes()[0];
                 RgbaPixels.unpack(plane.getBuffer(), plane.getRowStride(), plane.getPixelStride(), w, h, pixels);
-                cells = Vision.detect(pixels, w, h, snapshot.box, snapshot.bottom, snapshot.color);
+                float[] box = snapshot.box != null ? snapshot.box : Vision.defaults(snapshot.bottom, w, h);
+                cells = Vision.detect(pixels, w, h, box, snapshot.bottom, snapshot.color);
             }
             failedFrames = 0;
             int[] result = cells;

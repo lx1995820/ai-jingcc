@@ -234,7 +234,7 @@ public final class CalibrationView extends View {
                 drag = IDLE;
                 if (choice >= BUTTON && hit(px, py) == choice) {
                     if (choice == BUTTON + 1) {
-                        System.arraycopy(Vision.defaults(bottom), 0, box, 0, 4);
+                        System.arraycopy(Vision.defaults(bottom, getWidth(), getHeight()), 0, box, 0, 4);
                         keepVisible();
                     } else {
                         done = true;

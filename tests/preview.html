@@ -5,18 +5,19 @@ body{margin:8px;background:#414955;display:flex;align-items:flex-start;gap:10px;
 iframe{border:0;background:#0a101c;display:block}
 p{margin:0 0 6px}
 </style></head><body>
-<div><p>390 × 844</p><iframe src="../web/index.html" width="390" height="844"></iframe></div>
-<div><p>安卓小窗</p><iframe id="hud" width="206" height="108"></iframe><br>
+<div><p>390 × 844</p><iframe title="主页面" src="../web/index.html" width="390" height="844"></iframe></div>
+<div><p>安卓小窗</p><iframe title="浮窗" id="hud" width="206" height="108"></iframe><br>
 <button onclick="loadFrame(0)">右角空档</button><button onclick="loadFrame(1)">左角空档</button><button onclick="loadFrame(2)">无信号</button>
-<p id="report"></p>
+<button onclick="loadFrame(3)">左路单步</button><p id="report"></p>
 </div><script src="../web/engine.js"></script><script>
 const hud=document.getElementById('hud');
-let cfg={bottom:true,risk:'auto',level:8};
+let cfg={bottom:true,risk:'auto',level:8,base:Twin.solve(Twin.sample(0)).plans[0].units};
 function loadFrame(n) {
   const w=hud.contentWindow;
   let a=Twin.sample(0).map(v=>Number(!!v));
   if(n===1)a=a.map((_,i)=>a[Twin.mirror(i)]);
   if(n===2)a.fill(0);
+  if(n===3)a=Object.assign(Array(28).fill(0),{0:1,23:1,24:1});
   for(let i=0;i<4;i++)w.pushFrame(Twin.rot(a,cfg.bottom));
 }
 hud.onload=()=>{

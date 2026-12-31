@@ -118,7 +118,8 @@ public final class MainActivity extends Activity {
                 if (image == null) return "[]";
                 int[] pixels = new int[w * h];
                 image.getPixels(pixels, 0, w, 0, 0, w, h);
-                float[] box = CaptureService.readBox(MainActivity.this, bottom);
+                float[] box = CaptureService.savedBox(MainActivity.this, bottom);
+                if (box == null) box = Vision.defaults(bottom, w, h);
                 return Arrays.toString(Vision.detect(pixels, w, h, box, bottom, color));
             } catch (RuntimeException | OutOfMemoryError ignored) {
                 return "[]";

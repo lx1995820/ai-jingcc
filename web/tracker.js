@@ -38,9 +38,10 @@
       this.unstable=0;
       if(signature===this.last)return false;
       const next=Twin.scan(raw,bottom);
-      const oldTarget=Twin.parse(this.current).target;
-      const nextTarget=Twin.parse(next).target;
-      this.notice=oldTarget && nextTarget && Math.abs(oldTarget.c-nextTarget.c)>=4?'疑似换边':'';
+      const before=Twin.parse(this.current), after=Twin.parse(next);
+      const shifted=before.target && after.target && Math.abs(before.target.c-after.target.c)>=4;
+      this.notice=shifted && !before.split && !after.split &&
+        !next[before.target.i] && !this.current[after.target.i]?'疑似换边':'';
       this.current=next;
       this.last=signature;this.message='阵型已更新';
       return true;

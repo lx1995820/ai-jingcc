@@ -5,6 +5,12 @@ const native=window.Native;
 const defaults={level:8,risk:'auto',flex:'ahri',bottom:true,color:0,switches:false};
 let cfg={...defaults}, scene=0, cells=sample(), active=0, origin='示例', running=!!(native&&native.isRunning());
 let result,plan,editor=null,role='C',draft,modal='',pic='',timer;
+let base=null, baseDraft, selected=-1, rehearsal, previousFocus, replay=null;
+function stored(key){
+  try{return JSON.parse(localStorage.getItem(key))}catch(e){return null}
+}
+function liveConfig(){return JSON.stringify({...cfg,base,baseRevision:Date.now()})}
+function syncConfig(){if(running)native.updateConfig(liveConfig())}
 const labels=['右角空档','双 C 分边','控制封边','前排铺满'];
 const styleNames={safe:'保守',auto:'均衡',bold:'激进'};
 try{
@@ -14,6 +20,13 @@ try{
     cells=saved.cells;origin=saved.origin;scene=saved.scene;
   }
 }catch(e){}
+// A saved layout is a template, not a fresh confirmation on launch.
+window.addEventListener('storage',e=>{
+  if(e.key!=='s19base'||!running)return;
+  const next=stored('s19base');
+  base=Step.valid(next,solve(sample(),cfg).plans[0])?next:null;
+  paint();
+});
 function save(){
   try{localStorage.setItem('s19v1',JSON.stringify({cfg,cells,origin,scene}));}catch(e){}
 }
@@ -29,28 +42,40 @@ const buttons=(ary,key,index)=>ary.map((t,i)=>'<button data-'+key+'="'+i+'" clas
 function paint(){
   result=solve(cells,cfg);
   plan=result&&result.plans[active];
-  $('origin').textContent=origin+' · '+cells.filter(Boolean).length+' 人';
+  $('origin').textContent=origin+' · '+cells.filter(Boolean).length+' 格';
   $('level').textContent=cfg.level+' 人 · '+styleNames[cfg.risk];
   $('enemy').innerHTML=board(cells,false,true);
-  $('ours').innerHTML=board(allies(plan),true);
-  $('tip').innerHTML=plan?
+  if(base&&!Step.valid(base,plan||solve(sample(),cfg).plans[0]))base=null;
+  const step=Step.suggest(base,result);
+  $('single').innerHTML=base?'<strong>'+step.label+'</strong>　'+step.reason:
+    '先确认我方原位，再标敌方主 C。浮窗只提示一步。';
+  $('ours').innerHTML=board(allies(replay?{units:replay}:plan),true);
+  $('tip').innerHTML=replay?'<h1>一步回看<span>当时建议</span></h1>'+coords({units:replay})+
+    '<div class="note">点下方方案可切回整队推荐。回看不会更新我方原位。</div>':plan?
     '<h1>'+plan.call+'<span>'+(active?'备选 · ':'' )+plan.title+'</span></h1>'+coords(plan)+
     '<div class="note">'+plan.read+(plan.risk?' <b style="color:#ffbd88">高风险</b>':!result.mark?'请标主 C':'')+'</div>':
     '<h1>先标一个敌方主 C</h1><div class="note">点上半场任意格，补充主坦和控制可改善建议。</div>';
-  $('detail').textContent=plan?plan.reason:'等待对手站位';
-  $('modes').innerHTML=result?buttons(result.plans.map(x=>x.title+(x.risk?' !':'')),'mode',active):'';
+  $('detail').textContent=replay?'复盘图为当时的一步建议，请对照实际落位和首击目标。':plan?plan.reason:'等待对手站位';
+  $('modes').innerHTML=result?buttons(result.plans.map(x=>x.title+(x.risk?' !':'')),'mode',replay?-1:active):'';
   $('scenes').innerHTML=buttons(labels,'scene',scene);
   $('go').className=running?'running':'';
   $('go').innerHTML=icon(running?'stop':'scan')+(running?'停止屏幕分析':native?'开启实时分析':'预览实时浮窗');
   save();
 }
 function show(id,title,html){
+  clearInterval(rehearsal);
+  if(!modal)previousFocus=document.activeElement;
   modal=id;$('title').textContent=title;$('body').innerHTML=html;$('shade').hidden=false;
+  document.querySelectorAll('body>header,main,footer').forEach(el=>el.inert=true);
+  $('sheet').focus();
   document.body.style.overflow='hidden';$('sheet').scrollTop=0;
 }
 function closeSheet(){
   if(!modal) return false;
+  clearInterval(rehearsal);
+  document.querySelectorAll('body>header,main,footer').forEach(el=>el.inert=false);
   $('shade').hidden=true;document.body.style.overflow='';modal='';pic='';$('body').innerHTML='';
+  if(previousFocus&&previousFocus.isConnected)previousFocus.focus();
   return true;
 }
 window.handleBack=closeSheet;
@@ -91,6 +116,8 @@ function settings(){
 }
 function why(){
   if(!result) return edit();
+  if(replay)return show('why','回看一步建议',coords({units:replay})+
+    '<p>这里保留的是当时的拟摆位置。请结合首击目标和实际战果复盘。若想比较整队调整，请返回后选择对位方案。</p>'+action('review','查看复盘'));
   const flipped=solve(cells.map((_,i)=>cells[mirror(i)]),cfg).plans[0];
   show('why','为什么这样站','<h3>'+plan.call+' · '+plan.title+'</h3><p>'+plan.read+plan.reason+'</p>'+coords(plan)+
     '<h3>首轮接战</h3><p>按开战前静态距离，敌方前两排及标记威胁中，约有 '+plan.first+' 名棋子离亚索不比离盖伦远。'+
@@ -107,16 +134,106 @@ function guide(){
     '<h4>03　第二排还是第三排</h4><p>编舞启动时前两排吃盾，后两排获得增伤。看到控制封边就让坦克先接，双核错列。对手前排少，试盖伦单顶拉人。前排铺满，再考虑沉底等对手先走。</p>'+
     '<h4>04　特殊摆法</h4><p>复盘里出现过亚索单顶。只在侧翼空、亚索能扛第一波时考虑。卡牌单顶是实验性诱饵，需在设置里选择卡牌和激进。没有标主 C 时，两种高风险方案都不参与。</p>'+
     '<h4>05　悬浮窗怎么用</h4><p>开启后只共享目标画面，横屏侦察。点「校准」拖动标线贴合血条中心。点「标记」在缩略棋盘上标主 C，手动标记即锁定。也可以直接点「锁定」保留本轮，回到自己棋盘按建议摆放。再看下一家时点「继续」。</p>'+
+    '<h4>06　最后三秒</h4><p>提前在首页点「我方原位」，核对每颗棋子后确认。标好主 C 后，看到剩 3 秒再点浮窗「3秒回位」。浮窗会冻结对手、切到己方建议。手动切回自己棋盘并拖动，计时结束后按实际选「已换」或「没换」。本地计时不读取游戏时钟。换阵、换局后重新确认原位。</p>'+
+    '<h4>07　站位复盘</h4><p>回首页点「复盘 → 上次浮窗」，补记首击、胜负和干扰。只存最近一次回位的格子与建议和最近 20 条手记。建议不代表实际操作结果。</p>'+
     '<div class="notice">仅供复盘及规则允许的场景。实时分析可能违反游戏规则。画面只在本机处理，不上传、不保存，不会自动操作。</div>'+
     '<p>来源参考 S19 棋子与编舞机制、公开对局截图。采用本地视觉与规则评分，未获得 AlphaJCC 模型或程序。仅估算占位，无法识别具体英雄、星级或装备。</p>'+action('close','回到棋盘'));
 }
 function live(){
   if(running){native.stopCapture();return}
-  if(native){native.startCapture(JSON.stringify(cfg));return}
+  if(native){native.startCapture(liveConfig());return}
   const p=plan||solve(sample(),cfg).plans[0];
   show('demo','安卓浮窗预览','<p>浏览器中使用当前棋盘演示。安装安卓版并授权共享画面后，可在同一台手机实时查看建议。</p>'+
     '<div id="demo"><div class="line"><b class="em">'+p.call+'</b>'+p.title+'</div>'+coords(p)+'<div class="grid own">'+board(allies(p),true)+'</div></div>'+
-    '<p>拖动标题调整位置。先校准血条，再点标记确认主 C，回到己方前锁定建议。</p>'+action('guide','阅读打法'));
+    '<p>先在首页确认原位。标记对手后点「3秒回位」，手动切回己方。</p>'+action('practice','练习 3 秒回位')+action('guide','阅读打法'));
+}
+function template(){return plan||solve(sample(),cfg).plans[0]}
+function baseline(){
+  const old=base||stored('s19base'), p=template();
+  const reuse=Step.valid(old,p);
+  baseDraft={...(reuse?old:p.units)};selected=-1;
+  show('baseline','我方原位','<p>'+(reuse?'已载入上次站位，请重新核对。':'从推荐阵型起步，请按自己的棋盘改。')+
+    '第一排靠前，左 A 至右 G。点棋子，再点空格移动或点队友交换。</p>'+
+    '<div id="baseGrid" class="grid own"></div><p role="status" id="baseInfo"></p>'+
+    '<div class="line">'+action('usePlan','用当前推荐','secondary')+action('forgetBase','清除原位','secondary')+'</div>'+
+    action('confirmBase','确认这是我的实际站位')+
+    '<p>仅作手动回位参考。换阵或换局后，请重新核对。应用不会读取我方棋子身份。</p>');
+  drawBase();
+}
+function drawBase(){
+  const a=allies({units:baseDraft});
+  $('baseGrid').innerHTML=board(a,true,true,selected);
+  $('baseInfo').textContent=selected<0?keys.map(k=>units[k]+' '+pos(baseDraft[k])).join('　'):
+    '已选 '+units[a[selected]]+' '+pos(selected)+'，请选择落点';
+}
+function moveBase(i){
+  const a=allies({units:baseDraft});
+  if(selected<0){
+    if(!a[i])return;
+    selected=i;
+  }else{
+    if(a[i])baseDraft[a[i]]=selected;
+    baseDraft[a[selected]]=i;selected=-1;
+  }
+  drawBase();
+  $('baseGrid').querySelector('[data-cell="'+i+'"]').focus();
+}
+function setBase(value){
+  base=value;
+  let message=base?'原位已确认，请在浮窗手动标主 C':'已清除我方原位';
+  try{
+    if(base)localStorage.setItem('s19base',JSON.stringify(base));
+    else localStorage.removeItem('s19base');
+  }catch(e){message='本次有效，无法更新本机记录'}
+  closeSheet();paint();syncConfig();toast(message);
+}
+function review(){
+  const current=plan?{cells:cells.slice(),cfg:{...cfg},mode:plan.mode}:null;
+  if(replay&&current)current.own={...replay};
+  Review.open(current,stored('s19last'),show,s=>{
+    if(!Review.valid(s))return;
+    if(running)return toast('请先停止实时分析，再加载历史棋盘');
+    cells=s.cells.slice();cfg={...defaults,...s.cfg};
+    active=solve(cells,cfg).plans.findIndex(p=>p.mode===s.mode);
+    replay=s.own||null;base=null;origin='复盘';scene=-1;
+    closeSheet();paint();
+  });
+}
+function practice(){
+  // A fixed, isolated drill. Never changes the confirmed live board.
+  const enemy=Object.assign(Array(28).fill(''),{0:'C',23:'F',24:'F'});
+  const initial=solve(sample()).plans[0], t=new Tracker(), run=new Finish();
+  t.current=enemy;t.toggle();
+  const solution=Step.suggest(initial.units,solve(enemy));
+  show('practice','3 秒回位练习',
+    '<p>敌方主 C 在 A1。亚索现在在 G3，凯隐占着 A3。开始后，在己方棋盘点一下亚索该去的空格。</p>'+
+    '<div class="line"><h3 id="clock">准备</h3><span>己方 · 第一排靠前</span></div>'+
+    '<div class="grid own" id="drill">'+board(allies(initial),true,true)+'</div>'+
+    '<button class="cta" id="startDrill">开始 3 秒练习</button>'+
+    '<div id="drillResult" class="stepCard" role="status" hidden><strong>'+solution.label+'</strong>'+
+    '<p>A3 已有人，B3 同排且空着。保留前排和永恩原位，再观察亚索首击目标。</p></div>');
+  const start=$('startDrill');
+  const end=title=>{
+    clearInterval(rehearsal);$('clock').textContent=title;
+    $('drill').innerHTML=board(allies(solution),true,false,solution.units.yas);
+    $('drillResult').hidden=false;start.textContent='再练一次';start.onclick=practice;
+  };
+  start.onclick=()=>{
+    if(!run.start(t,initial.units,{},performance.now()))return;
+    start.textContent='看答案';start.onclick=()=>end('参考落点');
+    const tick=()=>{
+      const seconds=run.seconds(performance.now());
+      if(seconds)$('clock').textContent=seconds+' 秒 · 点落位';
+      else end('时间到');
+    };
+    rehearsal=setInterval(tick,100);tick();
+  };
+  $('drill').onclick=e=>{
+    const b=e.target.closest('[data-cell]');
+    if(!b||!run.snapshot||!$('drillResult').hidden)return;
+    if(!run.seconds(performance.now()))return end('时间到');
+    end(+b.dataset.cell===solution.units.yas?'命中 B3':'再看一次空格');
+  };
 }
 function imageImport(file){
   if(!file) return;
@@ -143,23 +260,27 @@ $('file').onchange=e=>{imageImport(e.target.files[0]);e.target.value=''};
 $('shade').onclick=e=>{if(e.target===$('shade'))closeSheet()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 const actions={
+  baseline,review,practice,
+  usePlan(){baseDraft={...template().units};selected=-1;drawBase()},
+  confirmBase(){if(Step.valid(baseDraft,template()))setBase({...baseDraft})},
+  forgetBase(){setBase(null)},
   guide,why,live,settings,setup:settings,edit:()=>edit(),close:closeSheet,
   pic:()=>$('file').click(),
-  apply(){cfg=draft;active=0;closeSheet();paint();if(running)native.updateConfig(JSON.stringify(cfg));toast('设置已保存')},
+  apply(){cfg=draft;replay=null;active=0;closeSheet();paint();syncConfig();toast('设置已保存')},
   clear(){editor.raw.fill('');drawEditor()},
   flip(){editor.raw=editor.raw.map((_,i)=>editor.raw[mirror(i)]);drawEditor()},
   commit(){
     if(!editor.raw.some(Boolean))return toast('请至少标一个目标');
-    cells=rot(editor.raw,editor.bottom);origin=pic?'截图':'手动';scene=-1;active=0;closeSheet();paint();
+    replay=null;cells=rot(editor.raw,editor.bottom);origin=pic?'截图':'手动';scene=-1;active=0;closeSheet();paint();
   },
-  mirror(){cells=cells.map((_,i)=>cells[mirror(i)]);active=0;scene=-1;origin='镜像';paint()}
+  mirror(){replay=null;cells=cells.map((_,i)=>cells[mirror(i)]);active=0;scene=-1;origin='镜像';paint()}
 };
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const d=b.dataset;
   if(d.action) return actions[d.action]();
-  if(d.mode!=null){active=+d.mode;paint()}
-  if(d.scene!=null){scene=+d.scene;cells=sample(scene);origin='示例';active=0;paint()}
+  if(d.mode!=null){replay=null;active=+d.mode;paint()}
+  if(d.scene!=null){replay=null;scene=+d.scene;cells=sample(scene);origin='示例';active=0;paint()}
   if(d.role!=null){role=roles[+d.role];drawEditor()}
   if(d.view!=null&&editor.bottom!==!!+d.view){
     if(pic) return readPic(!!+d.view);
@@ -167,8 +288,10 @@ document.addEventListener('click',e=>{
   }
   if(d.cell!=null){
     const i=+d.cell;
+    if(modal==='practice')return;
+    if(b.closest('#baseGrid'))return moveBase(i);
     if(b.closest('#enemy')){
-      cells=marked(cells,i,'C');origin='手动';active=0;scene=-1;paint();
+      replay=null;cells=marked(cells,i,'C');origin='手动';active=0;scene=-1;paint();
     }else{
       editor.raw=marked(editor.raw,i,editor.raw[i]===role?'':role);
       drawEditor();

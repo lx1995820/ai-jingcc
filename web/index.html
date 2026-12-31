@@ -6,13 +6,15 @@
 <title>双刃站位 · S19 编舞舞者</title>
 <link rel="stylesheet" href="board.css">
 <link rel="stylesheet" href="main.css">
+<link rel="stylesheet" href="review.css">
 </head>
 <body>
 <header>
   <div class="brand"><svg width="30" height="32" viewBox="0 0 36 36"><path fill="#77f6d5" d="M35 0 29 14 5 34l6-13L1 24 19 12 15 19z"/><path fill="#76a7ff" d="M4 0 6 10l7 6 5-4zm14 25 12 10-5-16z"/></svg>双刃站位</div>
   <span class="season">S19</span>
   <div class="spacer"></div>
-  <button class="plain" data-action="guide" aria-label="打法手册"><i data-icon="guide"></i></button>
+  <button class="reviewLink" data-action="review"><i data-icon="guide"></i>复盘</button>
+  <button class="plain" data-action="guide" aria-label="打法手册"><i data-icon="crown"></i></button>
   <button class="plain" data-action="settings" aria-label="对局设置"><i data-icon="settings"></i></button>
 </header>
 <main>
@@ -34,6 +36,13 @@
 </section>
 <section id="desk">
   <article id="tip"></article>
+  <section id="tempo" aria-label="手动回位">
+    <div class="bar"><h2><i data-icon="bolt"></i>最后 3 秒</h2><div class="spacer"></div>
+      <button data-action="practice">练一次</button>
+      <button data-action="baseline">我方原位 <i data-icon="arrow"></i></button>
+    </div>
+    <p id="single"></p>
+  </section>
   <div class="bar"><h2>对位方案</h2><div class="spacer"></div><button data-action="why">分析依据 <i data-icon="arrow"></i></button></div>
   <div class="choices" id="modes"></div>
   <div id="detail"></div>
@@ -45,12 +54,13 @@
   <button class="secondary" data-action="edit"><i data-icon="target"></i>标记对手</button>
   <button id="go" data-action="live"></button>
 </footer>
-<div id="shade" hidden><section role="dialog" aria-modal="true" aria-labelledby="title" id="sheet">
+<div id="shade" hidden><section role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="title" id="sheet">
   <div class="bar"><h2 id="title"></h2><div class="spacer"></div><button class="plain" data-action="close" aria-label="关闭"><i data-icon="close"></i></button></div>
   <div id="body"></div>
 </section></div>
 <input type="file" id="file" accept="image/*" hidden>
 <div role="status" id="toast" hidden></div>
-<script src="engine.js"></script><script src="board.js"></script><script src="main.js"></script>
+<script src="engine.js"></script><script src="board.js"></script><script src="tracker.js"></script>
+<script src="step.js"></script><script src="finish.js"></script><script src="review.js"></script><script src="main.js"></script>
 </body>
 </html>

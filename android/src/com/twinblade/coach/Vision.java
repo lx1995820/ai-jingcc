@@ -14,6 +14,14 @@ public final class Vision {
                       : new float[]{.347f, .089f, .658f, .293f};
     }
 
+    public static float[] defaults(boolean bottom, int width, int height) {
+        // 2670 x 1200 landscape and proportionally scaled captures, e.g. 1024 x 460.
+        // Only the lower board is measured. Allow rounding in both dimensions.
+        if (bottom && height > 0 && Math.abs(width / (float) height - 2.225f) < .006f)
+            return new float[]{.318f, .348f, .678f, .616f};
+        return defaults(bottom);
+    }
+
     public static float xAt(float[] box, int row, int col, boolean bottom) {
         float pitch = (box[2] - box[0]) / 6;
         float perspective = 1 + row * (bottom ? .040f : .033f);

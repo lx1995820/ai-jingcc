@@ -1,0 +1,17 @@
+#rv .rv-pick,#rv .rv-tip{border:1px solid var(--edge);background:#15263a;border-radius:13px;padding:12px;margin:13px 0}
+#rv .rv-pick b{color:var(--blue)}
+#rv .rv-tip{background:#112e31;border-color:#255154}
+#rv .rv-tip b,#rv .rv-actions button:first-child{color:var(--mint)}
+#rv .rv-tip p,#rv .rv-pick p{margin:5px 0 0;color:#d1dfec}
+#rv .rv-pick p{font-variant-numeric:tabular-nums}
+#rv .seg{gap:5px;flex-wrap:wrap}
+#rv .seg button{padding:8px 4px;min-width:21%}
+#rv [role=status]:not(:empty){color:var(--gold);margin-top:10px}
+#rv article{border-top:1px solid var(--edge);padding:14px 0 6px}
+#rv .rv-actions,#rv .rv-meta{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#rv .rv-meta time,#rv .rv-actions,#rv .rv-meta button{font-size:13px;color:var(--dim)}
+#rv .rv-meta h3{margin:10px 0}
+#rv .rv-actions button,#rv .rv-meta button{min-height:40px}
+#rv .rv-meta button,#rv .rv-actions button:last-child{padding-left:14px;color:var(--salmon)}
+#rv .rv-actions button:first-child{padding-right:12px}
+@media(max-width:360px){#rv .seg button{font-size:12px;padding:7px 2px}}

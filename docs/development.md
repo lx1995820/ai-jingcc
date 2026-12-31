@@ -9,7 +9,7 @@ Windows 构建使用 PowerShell、JDK 21、`curl.exe` 和 `tar.exe`。前端测�
 ```powershell
 $twinJdk = $env:JAVA_HOME
 & "$twinJdk/bin/javac.exe" -version
-node --test tests/engine.test.js tests/tracker.test.js
+node --test
 node tests/export.js
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Jdk "$twinJdk" -Check
 ```
@@ -63,6 +63,14 @@ node -e "const fs=require('node:fs');require('node:http').createServer((req,res)
 - `color` 为 0 自动、1 红、2 绿。`raw` 为从屏幕左上开始逐行排列的 28 个 0 或 1。索引为 `row * 7 + col`，行列从零起算。`bottom=true` 时用 `27 - i` 旋转一次，`mirror` 仅做左右换边。敌方第 1 排最远，己方第 1 排靠交战线。
 - `Twin.scan` 把占位转为前排 F、后排 B 或空字符串。手动可标主 C、副 C、主坦及控制，对应 `C/S/T/X`。占位相同的英雄交换无法仅凭血条检测出来。
 - 主页面将配置和练习局面记入 `localStorage.s19v1`。上下半场校准参数分别保存在 Android 的 `calibration` 偏好项中，顺序是第一排左端血条中心 x、第一排 y、第一排右端 x、末排 y，均为归一化坐标。
+
+### v1.1 单步与复盘
+
+- 主页面和浮窗共享本地 WebView 来源。原位模板 `s19base` 每次启动需用户重新确认。发送到原生的配置另有 `base`（己方单位到格位的映射，未确认时为 null）、`baseRevision`（本次发送的毫秒时间），不写入复盘配置。切换半场和重新校准会重发旧配置，浮窗依据版本和原位内容保留新近确认的落点。
+- [Step.suggest](../web/step.js) 返回 unavailable、hold、move 或 swap。[Finish](../web/finish.js) 使用单调时钟计算剩余秒数，每轮只接受一次开始。到时仍锁定，确认结果后清空旧敌方盘。只点「已换」才更改原位，切屏和拖动均由用户手动完成。练习页与实际侦察不共享计时。
+- `s19last` 仅在点「3秒回位」时覆盖。结构为敌方 cells、设置 cfg、整队首选 mode、一步建议 own。[Review](../web/review.js) 校验快照与合法棋子名单，`s19.review.v1` 保存最近 20 条手记。回看时不把历史建议当作已确认原位。
+- 预览页点「左路单步」，浮窗「标记」后选右下格（侦察视角敌在下），点「3秒回位」。应提示 G3 → B3，三秒后点「已换」，再走相同流程应提示保持。主页面「复盘 → 上次浮窗」可核对坐标。
+- `CaptureService.savedBox` 返回手动校准或 null。实时帧与导入图都按实际宽高调用 `Vision.defaults(bottom,width,height)`。下半场宽高比与 2.225 相差小于 0.006 时启用预设。上半场沿用通用值。自定义校准持久化后优先于自动适配，黑边或改变画面范围后请重新校准。
 
 ## 改动入口与真机回归
 

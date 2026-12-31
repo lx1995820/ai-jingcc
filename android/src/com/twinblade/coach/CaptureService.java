@@ -158,7 +158,7 @@ public final class CaptureService extends Service {
             config = new JSONObject();
         }
         boolean bottom = config.optBoolean("bottom", true);
-        frames.configure(bottom, Math.max(0, Math.min(2, config.optInt("color", 0))), readBox(this, bottom));
+        frames.configure(bottom, Math.max(0, Math.min(2, config.optInt("color", 0))), savedBox(this, bottom));
         panel.setConfig(config.toString());
     }
 
@@ -172,7 +172,8 @@ public final class CaptureService extends Service {
         }
     }
 
-    static float[] readBox(Context context, boolean bottom) {
+    // Null indicates automatic layout. Use the captured content size, not the device size.
+    static float[] savedBox(Context context, boolean bottom) {
         SharedPreferences preferences = context.getSharedPreferences("calibration", MODE_PRIVATE);
         try {
             JSONArray values = new JSONArray(preferences.getString(bottom ? "bottom" : "top", "[]"));
@@ -182,7 +183,7 @@ public final class CaptureService extends Service {
                 if (valid(box)) return box;
             }
         } catch (JSONException ignored) { /* use the layout defaults */ }
-        return Vision.defaults(bottom);
+        return null;
     }
 
     private static boolean valid(float[] box) {
@@ -198,7 +199,8 @@ public final class CaptureService extends Service {
         }
         boolean bottom = config.optBoolean("bottom", true);
         frames.setCalibrating(true);
-        panel.calibrate(bottom, readBox(this, bottom));
+        float[] saved = savedBox(this, bottom);
+        panel.calibrate(bottom, saved != null ? saved : frames.layoutDefaults(bottom));
     }
 
     void calibrationFinished(boolean bottom, float[] box) {

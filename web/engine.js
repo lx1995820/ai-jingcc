@@ -16,8 +16,9 @@
   function parse(board) {
     const all=[];
     board.forEach((e,i)=>{ if(e) all.push({e,i,c:col(i),r:row(i)}); });
-    const front=all.filter(t=>t.r>=2||t.e==='T'||t.e==='X');
-    const back=all.filter(t=>t.r<2&&t.e!=='T'&&t.e!=='X');
+    const front=all.filter(t=>t.r>=2);
+    const threats=all.filter(t=>t.r>=2||t.e==='T'||t.e==='X');
+    const back=all.filter(t=>t.e==='B'||t.e==='S'||(t.r<2&&t.e==='U'));
     const mark=all.find(t=>t.e==='C');
     // With no labelled carry, compare both possible backline wings. This is a guess.
     function likelihood(t) {
@@ -26,9 +27,12 @@
     }
     const possible=back.slice().sort((a,b)=>likelihood(b)-likelihood(a));
     const target=mark||possible[0];
-    const split=possible.some(t=>target && Math.abs(t.c-target.c)>=4 &&
+    const opposite=possible.find(t=>target && Math.abs(t.c-target.c)>=4 &&
       (t.e==='S'||(!mark && likelihood(t)>=likelihood(target)-1)));
-    return {all,front,back,mark,target,split};
+    const wings=opposite?[target,opposite].sort((a,b)=>a.c-b.c):[];
+    const label=wings.length&&!mark?'主C待定 '+wings.map(t=>pos(t.i)).join('/'):
+      target?(mark?'主 C 在 ':'推测目标在 ')+pos(target.i):'';
+    return {all,front,threats,back,mark,target,split:!!opposite,wings,label};
   }
   const modes={
     pull:['盖伦单顶','盖伦先接战，蕾欧娜退一排。给亚索留边路，让永恩从内侧跟进。'],
@@ -69,22 +73,20 @@
   // local left-facing view so equivalent input on the other wing gives equal scores.
   function evaluate(p,mode,side,offset,anchor,cfg) {
     const right=side==='right', toLocal=t=>right?6-t.c:t.c;
-    const primary=toLocal(p.target);
-    const alternate=p.back.filter(t=>t!==p.target && (!p.mark || t.e==='S'));
-    let best=primary;
-    if(!p.mark && p.split) for(const t of alternate) if(toLocal(t)<best) best=toLocal(t);
-    const lane=p.front.filter(t=>Math.abs(toLocal(t)-offset)<=1);
+    const aim=!p.mark&&p.split?p.wings[right?1:0]:p.target;
+    const best=toLocal(aim);
+    const lane=p.threats.filter(t=>Math.abs(toLocal(t)-offset)<=1);
     const threats=lane.filter(t=>t.e==='T'||t.e==='X');
     const hard=threats.some(t=>t.e==='X');
     const center=p.front.filter(t=>Math.abs(toLocal(t)-anchor)<=1).length;
     const wall=p.front.length>=4 && lane.length>0;
     const open=!lane.length;
-    const corner=p.target.r===0 && Math.abs(p.target.c-3)>=2;
+    const corner=aim.r===0 && Math.abs(aim.c-3)>=2;
     const blocked=threats.length>0||lane.length>=2;
     const units=formation(mode,side,offset,anchor,cfg);
     const loc=i=>right?mirror(i):i;
-    const path=dist(loc(units.yas)+28,loc(p.target.i));
-    const first=p.front.filter(t=>dist(loc(t.i),loc(units.yas)+28) <=
+    const path=dist(loc(units.yas)+28,loc(aim.i));
+    const first=p.threats.filter(t=>dist(loc(t.i),loc(units.yas)+28) <=
       dist(loc(t.i),loc(units.garen)+28)).length;
     const shield=row(units.yas)<2;
     const access= (p.split&&!p.mark ? 0 : (6-path)*.7) - Math.abs(best-offset)*2.7
@@ -125,8 +127,12 @@
       x.dir=dir;
       x.title=modes[x.mode][0];
       x.reason=modes[x.mode][1];
+      if(x.mode==='split' && p.split) {
+        const left=pos(p.wings[0].i), right=pos(p.wings[1].i);
+        x.reason='亚索盯'+(dir==='左'?left:right)+'，永恩盯'+(dir==='左'?right:left)+'。这是分边方向，开战后仍可能先打前排。';
+      }
       x.call=x.mode==='split'?'亚索走'+dir:dir+'路'+(x.mode==='guard'?(x.hard?'避控':'护航'):x.mode==='deep'?'后撤':x.mode==='solo'?'抢位':x.mode==='bait'?'诱敌':x.edge?'内切':'切入');
-      x.read=(p.mark?'主 C 在 ':p.split?'目标不明，暂看 ':'推测目标在 ')+pos(p.target.i)+'，'+
+      x.read=p.label+'，'+
         (x.hard?dir+'路有控制':x.blocked?dir+'路前排较厚':x.open?dir+'路外侧有空位':dir+'路有前排')+'。';
       x.warning=x.risk?'高风险 · 首轮可能被集火':!p.mark?'位置推测 · 请点选主 C':p.split?'双侧都有输出，注意换边':'以开战前最后站位为准';
     }

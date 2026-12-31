@@ -34,6 +34,15 @@ test('lower scouting board rotates once, rejects empty and unstable input',()=>{
   for(let n=0;n<6;n++)t.frame(n%2?raw:left,true);
   assert.ok(!t.current.some(Boolean));
 });
+test('both corners stay occupied: a moving escort is not a carry swap',()=>{
+  const t=new Tracker();
+  for(const escort of [7,13]){
+    const raw=Object.assign(Array(28).fill(0),{0:1,6:1,[escort]:1,24:1,25:1});
+    t.frame(raw,false);t.frame(raw,false);
+  }
+  assert.equal(t.current[13],'B');
+  assert.equal(t.notice,'');
+});
 test('explicit lock ignores screen changes and unlock resets stale boards',()=>{
   const t=new Tracker();
   t.frame(left,false);t.frame(left,false);t.toggle();
