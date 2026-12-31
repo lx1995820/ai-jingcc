@@ -17,6 +17,7 @@ button{flex:1;border-radius:7px;height:29px;background:#1c3046;font-size:12px}
 #top{margin-top:2px}button.hot{background:#173e3e;color:var(--mint)}
 #finish{flex:1.36;background:#403426;color:var(--gold)}
 #top button{min-inline-size:32px;min-block-size:29px}
+#top #lock{flex:1.25;min-inline-size:max-content;padding:0 2px}
 #moves.quick{color:var(--gold);font-size:15px;font-weight:bold;justify-content:flex-start}
 #small{height:110px;margin:0 auto 3px;max-width:219px}
 #small .grid{height:108px;aspect-ratio:auto}
@@ -31,7 +32,7 @@ button{flex:1;border-radius:7px;height:29px;background:#1c3046;font-size:12px}
 </head>
 <body>
 <div id="headline" class="row"></div><div id="moves" class="row"></div><div id="read"></div>
-<div class="row" id="top"><button id="lock" class="hot">锁定</button><button id="expand">标记</button><button id="calibrate">校准</button><button id="finish">3秒回位</button></div>
+<div class="row" id="top"><button id="lock" class="hot">已到对手家</button><button id="expand" aria-controls="extra" aria-expanded="false">标记</button><button id="calibrate">校准</button><button id="finish">3秒回位</button></div>
 <div id="extra" hidden>
 <div class="row" id="tools"><button id="switch">看己方</button><button id="role">标主 C</button><button id="view">敌在下</button><button id="next">换方案</button></div>
 <div id="small"></div><div id="hint"></div>

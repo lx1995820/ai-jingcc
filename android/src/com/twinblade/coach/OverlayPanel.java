@@ -221,6 +221,7 @@ final class OverlayPanel {
         }
         @JavascriptInterface public void calibrate() { dispatch(owner::calibrate); }
         @JavascriptInterface public void stop() { dispatch(owner::end); }
+        @JavascriptInterface public void setScouting(boolean value) { dispatch(() -> owner.setScouting(value)); }
         @JavascriptInterface public void setBottom(boolean value) { dispatch(() -> owner.setBottom(value)); }
     }
 

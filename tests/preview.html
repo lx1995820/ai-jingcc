@@ -11,6 +11,7 @@ p{margin:0 0 6px}
 <button onclick="loadFrame(3)">左路单步</button><p id="report"></p>
 </div><script src="../web/engine.js"></script><script>
 const hud=document.getElementById('hud');
+let scanning=false;
 let cfg={bottom:true,risk:'auto',level:8,base:Twin.solve(Twin.sample(0)).plans[0].units};
 function loadFrame(n) {
   const w=hud.contentWindow;
@@ -22,9 +23,9 @@ function loadFrame(n) {
 }
 hud.onload=()=>{
   const w=hud.contentWindow;
-  w.Hud={expand(v){hud.width=v?246:206;hud.height=v?280:108},calibrate(){},setBottom(v){cfg.bottom=v;w.setConfig(cfg)}};
-  w.setConfig(cfg);loadFrame(0);
-  setInterval(()=>document.getElementById('report').textContent='小窗内容高度 '+w.document.body.offsetHeight,500);
+  w.Hud={expand(v){hud.width=v?246:206;hud.height=v?280:108},calibrate(){},setBottom(v){cfg.bottom=v;w.setConfig(cfg)},setScouting(v){scanning=v}};
+  w.setConfig(cfg);
+  setInterval(()=>document.getElementById('report').textContent='小窗内容高度 '+w.document.body.offsetHeight+(scanning?' · 读对手':' · 已暂停'),500);
 };
 hud.src='../web/hud.html';
 </script></body></html>

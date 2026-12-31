@@ -20,9 +20,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Jdk "$twinJ
 
 ```powershell
 $src = 'android/src/com/twinblade/coach'
-& "$twinJdk/bin/javac.exe" -encoding UTF-8 --release 8 -d build/qa "$src/Vision.java" "$src/RgbaPixels.java" tests/VisionTest.java android/test/com/twinblade/coach/RgbaPixelsTest.java
+& "$twinJdk/bin/javac.exe" -encoding UTF-8 --release 8 -d build/qa "$src/Vision.java" "$src/RgbaPixels.java" "$src/Scouting.java" tests/VisionTest.java android/test/com/twinblade/coach/RgbaPixelsTest.java android/test/com/twinblade/coach/ScoutingTest.java
 & "$twinJdk/bin/java.exe" -cp build/qa VisionTest
 & "$twinJdk/bin/java.exe" -cp build/qa com.twinblade.coach.RgbaPixelsTest
+& "$twinJdk/bin/java.exe" -cp build/qa com.twinblade.coach.ScoutingTest
 ```
 
 ### 浏览器联调
@@ -33,7 +34,7 @@ $src = 'android/src/com/twinblade/coach'
 node -e "const fs=require('node:fs');require('node:http').createServer((req,res)=>{const p=req.url.slice(1);if(!/^(web\/[a-z]+\.(html|css|js)|tests\/preview.html)$/.test(p)||!fs.existsSync(p)){res.writeHead(404);return res.end()}res.setHeader('Content-Type',({html:'text/html',js:'application/javascript',css:'text/css'})[p.split('.').pop()]+';charset=utf-8');fs.createReadStream(p).pipe(res)}).listen(49318,'127.0.0.1')"
 ```
 
-打开 [本地预览](http://127.0.0.1:49318/tests/preview.html)。在浮窗点「标记」，选择左下角主 C，切到「看己方」。敌在下时该目标应对应 G1。点击「左角空档」，已锁定的建议应保持不变。点「继续」再输入样例，建议应刷新。未锁定时点「无信号」，旧建议应消失。预览仅模拟输入数组，校准按钮为空实现。
+打开 [本地预览](http://127.0.0.1:49318/tests/preview.html)。初始点「右角空档」不应触发侦察。点浮窗「已到对手家」，再点「右角空档 → 标记」，选择左下角主 C，切到「看推荐」。敌在下时该目标应对应 G1。点击「左角空档」，已锁定的建议应保持不变。点「重读」再输入样例，建议应刷新。未锁定时点「无信号」，旧建议应消失。再输入样例并点「回我方」，确认后续输入不会改写推荐。预览仅模拟输入数组，校准按钮为空实现。
 
 ## 从屏幕到建议
 
@@ -51,7 +52,7 @@ node -e "const fs=require('node:fs');require('node:http').createServer((req,res)
 | 主页面 → Android | `window.Native.detect(dataUrl, bottom, color)` | 横屏 JPEG Data URL，宽度最多 1024，返回 JSON 字符串。解析失败或无效输入按空结果处理 |
 | Android → 主页面 | `window.onCaptureState(active, message)`、`window.handleBack()` | 通知状态和提示，返回键回调返回 true 表示页面已处理 |
 | Android → 浮窗 | `window.setConfig(cfg)`、`window.pushFrame(raw)` | 传对象和数值数组。重新设置配置会清空当前锁定与棋盘 |
-| 浮窗 → Android | `window.Hud.expand(flag)`、`setBottom(flag)`、`calibrate()`、`stop()` | 展开或收起、切换当前会话的半场、校准、结束共享 |
+| 浮窗 → Android | `window.Hud.expand(flag)`、`setScouting(flag)`、`setBottom(flag)`、`calibrate()`、`stop()` | 展开或收起、启停血条分析、切换当前会话的半场、校准、结束共享 |
 
 默认配置如下。
 
@@ -64,12 +65,15 @@ node -e "const fs=require('node:fs');require('node:http').createServer((req,res)
 - `Twin.scan` 把占位转为前排 F、后排 B 或空字符串。手动可标主 C、副 C、主坦及控制，对应 `C/S/T/X`。占位相同的英雄交换无法仅凭血条检测出来。
 - 主页面将配置和练习局面记入 `localStorage.s19v1`。上下半场校准参数分别保存在 Android 的 `calibration` 偏好项中，顺序是第一排左端血条中心 x、第一排 y、第一排右端 x、末排 y，均为归一化坐标。
 
-### v1.1 单步与复盘
+### v1.2 双战场、单步与复盘
+
+- [浮窗](../web/hud.js)的 `arena` 为 home（己方，默认）、away（对手）或 return（已锁定回位）。只在 away 且未锁定时分析帧。手动标记会锁定，「重读」在同一战场清空标记；「已到对手家」开始一轮全新的侦察。`bottom` 只指定采样半场。不要用它推断战场归属。
+- [Scouting](../android/src/com/twinblade/coach/Scouting.java) 在重新配置和暂停时使旧参数失效。每次恢复使用新对象，防止快速切换后仍发布前次的帧或错误。暂停分析期间 ImageReader 仍获取并释放图像，但不解包像素。结束 MediaProjection 需单独点停止。
 
 - 主页面和浮窗共享本地 WebView 来源。原位模板 `s19base` 每次启动需用户重新确认。发送到原生的配置另有 `base`（己方单位到格位的映射，未确认时为 null）、`baseRevision`（本次发送的毫秒时间），不写入复盘配置。切换半场和重新校准会重发旧配置，浮窗依据版本和原位内容保留新近确认的落点。
 - [Step.suggest](../web/step.js) 返回 unavailable、hold、move 或 swap。[Finish](../web/finish.js) 使用单调时钟计算剩余秒数，每轮只接受一次开始。到时仍锁定，确认结果后清空旧敌方盘。只点「已换」才更改原位，切屏和拖动均由用户手动完成。练习页与实际侦察不共享计时。
-- `s19last` 仅在点「3秒回位」时覆盖。结构为敌方 cells、设置 cfg、整队首选 mode、一步建议 own。[Review](../web/review.js) 校验快照与合法棋子名单，`s19.review.v1` 保存最近 20 条手记。回看时不把历史建议当作已确认原位。
-- 预览页点「左路单步」，浮窗「标记」后选右下格（侦察视角敌在下），点「3秒回位」。应提示 G3 → B3，三秒后点「已换」，再走相同流程应提示保持。主页面「复盘 → 上次浮窗」可核对坐标。
+- `s19last` 由有效的「回我方」或「3秒回位」覆盖。普通回位保存敌方 cells、设置 cfg、用户选中的 mode；计时回位按首选 mode 计算并附带一步建议 own。[Review](../web/review.js) 校验快照与合法棋子名单，`s19.review.v1` 保存最近 20 条手记。回看时不把历史建议当作已确认原位。
+- 预览页先点「已到对手家」再点「左路单步」，浮窗「标记」后选右下格（侦察视角敌在下），点「3秒回位」。应提示 G3 → B3，三秒后点「已换」，再走相同流程应提示保持。主页面「复盘 → 上次浮窗」可核对坐标。
 - `CaptureService.savedBox` 返回手动校准或 null。实时帧与导入图都按实际宽高调用 `Vision.defaults(bottom,width,height)`。下半场宽高比与 2.225 相差小于 0.006 时启用预设。上半场沿用通用值。自定义校准持久化后优先于自动适配，黑边或改变画面范围后请重新校准。
 
 ## 改动入口与真机回归

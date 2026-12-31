@@ -25,22 +25,12 @@ final class LiveFrames {
     private VirtualDisplay display;
     private volatile ImageReader reader;
     private volatile boolean visible = true, calibrating;
-    private volatile Params params;
+    private final Scouting scouting = new Scouting();
     private long lastSent;
     private int[] pixels;
     private long lastSample;
+    private Scouting.Params lastSnapshot;
     private int failedFrames;
-
-    private static final class Params {
-        final boolean bottom;
-        final int color;
-        final float[] box;
-        Params(boolean bottom, int color, float[] box) {
-            this.bottom = bottom;
-            this.color = color;
-            this.box = box;
-        }
-    }
 
     LiveFrames(CaptureService owner, MediaProjection projection, Handler main) {
         this.owner = owner;
@@ -50,10 +40,14 @@ final class LiveFrames {
         worker = new Handler(thread.getLooper());
     }
 
-    void configure(boolean bottom, int color, float[] box) { params = new Params(bottom, color, box); }
+    void configure(boolean bottom, int color, float[] box) { scouting.configure(bottom, color, box); }
+    void setScouting(boolean enabled) { scouting.setEnabled(enabled); }
     void setVisible(boolean value) {
         visible = value;
-        if (!value) owner.publish(EMPTY);
+        if (!value) publishEmpty();
+    }
+    private void publishEmpty() {
+        if (scouting.snapshot() != null && !calibrating) owner.publish(EMPTY);
     }
     void setCalibrating(boolean value) { calibrating = value; }
     float[] layoutDefaults(boolean bottom) {
@@ -102,15 +96,21 @@ final class LiveFrames {
             throw failure;
         }
         if (previous != null) retire(previous);
-        owner.publish(EMPTY);
+        publishEmpty();
     }
 
     private void consume(ImageReader source) {
         if (source != reader) return;
-        Params snapshot = params;
+        Scouting.Params snapshot = scouting.snapshot();
+        if (snapshot != lastSnapshot) {
+            lastSnapshot = snapshot;
+            failedFrames = 0;
+        }
+        // Keep draining the projection while idle, without touching the pixel buffer.
         try (Image image = source.acquireLatestImage()) {
+            if (image == null || !scouting.accepts(snapshot) || calibrating || !visible) return;
             long now = SystemClock.elapsedRealtime();
-            if (image == null || calibrating || !visible || now - lastSample < 270) return;
+            if (now - lastSample < 270) return;
             lastSample = now;
             int w = image.getWidth(), h = image.getHeight();
             int[] cells = EMPTY;
@@ -118,25 +118,27 @@ final class LiveFrames {
                 if (pixels == null || pixels.length != w * h) pixels = new int[w * h];
                 Image.Plane plane = image.getPlanes()[0];
                 RgbaPixels.unpack(plane.getBuffer(), plane.getRowStride(), plane.getPixelStride(), w, h, pixels);
+                if (!scouting.accepts(snapshot)) return;
                 float[] box = snapshot.box != null ? snapshot.box : Vision.defaults(snapshot.bottom, w, h);
                 cells = Vision.detect(pixels, w, h, box, snapshot.bottom, snapshot.color);
             }
             failedFrames = 0;
             int[] result = cells;
             main.post(() -> {
-                if (source != reader || snapshot != params || !visible || calibrating) return;
+                if (source != reader || !scouting.accepts(snapshot) || !visible || calibrating) return;
                 lastSent = SystemClock.elapsedRealtime();
                 owner.publish(result);
             });
         } catch (RuntimeException failure) {
-            if (source == reader && ++failedFrames == 4)
-                main.post(() -> { if (source == reader) owner.fail(failure); });
+            if (source == reader && scouting.accepts(snapshot) && ++failedFrames == 4)
+                main.post(() -> {
+                    if (source == reader && scouting.accepts(snapshot)) owner.fail(failure);
+                });
         }
     }
 
     void checkStale() {
-        if (!calibrating && (!visible || SystemClock.elapsedRealtime() - lastSent > 1100))
-            owner.publish(EMPTY);
+        if (!visible || SystemClock.elapsedRealtime() - lastSent > 1100) publishEmpty();
     }
 
     // Queue close behind any frame in progress. Closing an ImageReader from

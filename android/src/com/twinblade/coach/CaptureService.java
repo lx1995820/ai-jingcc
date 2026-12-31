@@ -162,6 +162,10 @@ public final class CaptureService extends Service {
         panel.setConfig(config.toString());
     }
 
+    void setScouting(boolean enabled) {
+        if (!closing) frames.setScouting(enabled);
+    }
+
     void setBottom(boolean value) {
         if (closing) return;
         try {
