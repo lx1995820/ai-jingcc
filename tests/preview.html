@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><title>小屏与浮窗布局验证</title>
+<style>
+body{margin:8px;background:#414955;display:flex;align-items:flex-start;gap:10px;color:white;font:13px sans-serif}
+iframe{border:0;background:#0a101c;display:block}
+p{margin:0 0 6px}
+</style></head><body>
+<div><p>390 × 844</p><iframe src="../web/index.html" width="390" height="844"></iframe></div>
+<div><p>安卓小窗</p><iframe id="hud" width="206" height="108"></iframe><br>
+<button onclick="loadFrame(0)">右角空档</button><button onclick="loadFrame(1)">左角空档</button><button onclick="loadFrame(2)">无信号</button>
+<p id="report"></p>
+</div><script src="../web/engine.js"></script><script>
+const hud=document.getElementById('hud');
+let cfg={bottom:true,risk:'auto',level:8};
+function loadFrame(n) {
+  const w=hud.contentWindow;
+  let a=Twin.sample(0).map(v=>Number(!!v));
+  if(n===1)a=a.map((_,i)=>a[Twin.mirror(i)]);
+  if(n===2)a.fill(0);
+  for(let i=0;i<4;i++)w.pushFrame(Twin.rot(a,cfg.bottom));
+}
+hud.onload=()=>{
+  const w=hud.contentWindow;
+  w.Hud={expand(v){hud.width=v?246:206;hud.height=v?280:108},calibrate(){},setBottom(v){cfg.bottom=v;w.setConfig(cfg)}};
+  w.setConfig(cfg);loadFrame(0);
+  setInterval(()=>document.getElementById('report').textContent='小窗内容高度 '+w.document.body.offsetHeight,500);
+};
+hud.src='../web/hud.html';
+</script></body></html>

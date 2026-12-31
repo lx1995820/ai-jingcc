@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>双刃站位 · S19 编舞舞者</title>
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--mint:#69efd3;--blue:#89bcff;--ink:#0a101c;--dim:#97a8be;--edge:#26364b;--salmon:#ff8e86;--gold:#ffcf85;--violet:#bea4ff}
+body{font-family:system-ui,"Microsoft YaHei",sans-serif;margin:0;color:#eff5fc;background:var(--ink);user-select:none}
+button{border:0;background:none;padding:0;color:inherit;font:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+button:active{filter:brightness(1.5)}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible{outline:2px solid white;outline-offset:2px}
+[hidden]{display:none!important}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;vertical-align:middle;flex-shrink:0}
+.grid,.axis{display:grid;grid-template-columns:repeat(7,1fr);margin-right:6.667%;position:relative}
+.grid{grid-template-rows:repeat(4,1fr);padding:1.8% 0;aspect-ratio:1.97;container-type:inline-size}
+.hex{position:relative;min-height:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;isolation:isolate;line-height:1}
+.grid .hex{touch-action:manipulation}
+.grid .hex:before,.grid .hex:after,.grid .hex span{pointer-events:none}
+.hex:nth-child(14n+8),.hex:nth-child(14n+9),.hex:nth-child(14n+10),.hex:nth-child(14n+11),.hex:nth-child(14n+12),.hex:nth-child(14n+13),.hex:nth-child(14n+14){left:50%}
+.hex:after,.hex:before{content:"";position:absolute;inset:-12% 3.2%;clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--rim,#2c4056);z-index:-1}
+.hex:after{inset:calc(-12% + 1px) calc(3.2% + 1px);background:var(--fill,#152335)}
+.enemy .hex:not(.piece){--fill:#1f202f;--rim:#343647}
+.piece{--fill:linear-gradient(145deg,#30455f,#203048);--rim:#506683;color:#d6e6f9;font-size:12px;font-size:3.35cqw;font-weight:650}
+.piece span{display:flex;align-items:center;flex-direction:column;gap:1px}
+.piece .ic{width:13px;height:13px;width:3.65cqw;height:3.65cqw;stroke-width:2.15}
+.enemy .piece{--fill:linear-gradient(150deg,#51313e,#352538);--rim:#8b505c;color:#ffc0c0}
+.enemy .C{--fill:linear-gradient(135deg,#ffab87,#ff6979);--rim:#ffe1bf;color:#381820}
+.enemy .X{--fill:#493458;--rim:#ad78c8;color:#ebbdff}
+.enemy .T,.enemy .S{--fill:#59313a;--rim:#f58780;color:#ffb39d}
+.grid .yas{--fill:linear-gradient(140deg,#a1ffe6,#33dfc4);--rim:#ddfff4;color:#072f32}
+.grid .yone{--fill:linear-gradient(140deg,#dac3ff,#9a88ff);--rim:#eddfff;color:#251d4f}
+.grid .garen,.grid .tank{--fill:linear-gradient(160deg,#254e7c,#1d385a);--rim:#639add;color:#c5e3ff}
+.grid .selected{--rim:#fff;filter:drop-shadow(0 0 3px #ffe891)}
+.grid .selected:after{inset:calc(-12% + 2px) calc(3.2% + 2px)}
+@supports not (aspect-ratio:1){.grid{height:46vw;max-height:209px}}
+</style>
+<style>body{font-size:14px;background:radial-gradient(ellipse at 22% 0,#12243877,transparent 42%),#0a101c;min-height:100vh;padding:0 16px 100px}
+header,main,footer{max-width:480px;margin:auto}
+header,.bar,.brand,.choices,.line{display:flex;align-items:center}
+header{height:58px;gap:8px}
+.brand{gap:9px;font-size:19px;font-weight:750;letter-spacing:.6px}
+.season{font:700 11px system-ui;letter-spacing:.5px;color:var(--mint);background:#143738;border-radius:5px;padding:3px 6px}
+.spacer{flex:1}
+.plain{width:36px;height:38px;color:#b7c7db}
+.plain .ic{height:21px;width:21px}
+#arena{background:linear-gradient(174deg,#211e2c,#101a2a 48%,#102331);border:1px solid var(--edge);border-radius:19px;padding:5px 13px}
+.bar{gap:8px;min-height:38px}
+.bar h2{font-size:15px;margin:0;display:flex;align-items:center;gap:7px}
+.bar button:not(.plain),#origin,#level{font-size:12px;color:#aebfd1;min-height:36px;display:flex;align-items:center}
+.bar button:not(.plain){padding:0 3px}
+.bar button:not(.plain) .ic{height:15px;width:15px}
+.dot{width:7px;height:7px;background:var(--mint);border-radius:50%}
+.red{background:var(--salmon)}
+.axis{font:600 10px system-ui;color:#8da2bc;text-align:center}
+.axis:first-child{margin-bottom:2px}
+.axis:last-child{margin-top:2px}
+.divider{display:flex;gap:10px;align-items:center;font-size:10px;color:#88a1bc;width:96%;margin:3px auto;letter-spacing:3px}
+.divider:before,.divider:after{content:'';flex:1;height:1px;background:linear-gradient(to right,transparent,#65728a)}
+.divider:after{transform:rotate(180deg)}
+#tip{margin:13px 0 7px;padding:14px;border:1px solid #285051;background:linear-gradient(110deg,#123133,#101f2d);border-radius:16px;overflow:hidden;position:relative}
+#tip h1{font-size:21px;line-height:1.25;color:var(--mint);margin:0}
+#tip h1 span{color:#f3faff;font-size:16px;font-weight:600;margin-left:10px}
+#tip .note{font-size:12px;margin-top:9px;color:#bdccda}
+.coords{display:flex;justify-content:space-between;max-width:370px;margin-top:12px;gap:6px}
+.coords strong{display:flex;align-items:center;gap:5px;color:var(--blue);font-size:13px}
+.coords b{font-size:18px;line-height:1;font-variant-numeric:tabular-nums}
+.coords .yas{color:var(--mint)}.coords .yone{color:var(--violet)}
+.choices{gap:6px;flex-wrap:wrap;margin:3px 0 8px}
+.choices button,.secondary,.seg button{border-radius:10px;padding:9px 10px;font-size:13px;min-height:40px;background:#172436;color:#c5d3e6;border:1px solid #2a3b52;flex:1}
+.choices button.active,.seg button.active{background:#143738;border-color:#478479;color:var(--mint)}
+.choices button{padding:8px 5px}
+#detail,p,.hint{color:#a6b9cf;font-size:13px;line-height:1.65;margin:6px 0}
+#samples{margin-top:12px}
+footer{position:fixed;bottom:0;left:0;right:0;background:#0a101cfa;z-index:4;display:flex;padding:12px 16px max(14px,env(safe-area-inset-bottom));gap:10px;border-top:1px solid #1a293d;box-shadow:0 -9px 16px #0a101c4d;max-width:512px}
+#go,.cta,footer .secondary{height:48px;font-size:15px;border-radius:13px;gap:8px;font-weight:650}
+#go,.cta{color:#072d2b;background:var(--mint);flex:1.7}
+#go.running{background:#492a32;color:#ffaba7}
+.cta{width:100%;margin-top:16px}
+#shade{background:#020814ae;position:fixed;inset:0;display:flex;justify-content:center;align-items:flex-end;z-index:5;backdrop-filter:blur(5px)}
+#sheet{width:100%;max-width:480px;max-height:94%;padding:10px 18px max(22px,env(safe-area-inset-bottom));background:#101b2a;overflow:auto;overscroll-behavior:contain;border:1px solid var(--edge);border-radius:22px 22px 0 0}
+#sheet>.bar{margin-bottom:6px}
+#sheet>.bar h2{font-size:19px}
+h3{font-size:15px;margin:17px 0 6px}
+h4{color:var(--mint);margin:18px 0 4px;font-size:14px}
+#body .grid{margin-top:12px;margin-bottom:10px}
+#body .choices button{min-width:21%}
+#body .grid button.hex:not(.piece):after{background:#202e40}
+#body .line{justify-content:space-between;gap:8px}
+#body .line button{flex:1;font-size:13px;height:36px}
+.seg{display:flex;gap:7px}
+#body .pic{display:block;max-width:100%;max-height:190px;margin:6px auto;border-radius:8px}
+.notice{font-size:13px;border-radius:11px;background:#30291f;color:#ffd69b;padding:10px 12px;line-height:1.6;margin:10px 0}
+.em{color:var(--mint)}
+#toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%);padding:11px 16px;z-index:9;background:#d9f7f3;color:#12322c;border-radius:16px;text-align:center;max-width:92vw;width:max-content}
+#arena .grid button:active{filter:drop-shadow(0 0 4px #eee)}
+#demo{width:208px;border:1px solid #345062;background:#0a101c;border-radius:13px;padding:10px 11px;box-shadow:0 10px 25px #0004;margin:14px auto}
+#demo .coords strong{display:block;font-size:11px}#demo b{font-size:14px}
+#demo .coords{margin-top:6px}
+@media(max-width:360px){body{padding-left:10px;padding-right:10px}.bar{gap:4px}.choices button{font-size:12px}#tip{padding:12px}.coords strong{font-size:12px}.coords b{font-size:16px}}
+@media(min-width:720px){
+  header,main{max-width:940px}main{display:grid;grid-template-columns:minmax(330px,1.1fr) 1fr;gap:22px;align-items:start}
+  header{height:64px}#tip{margin-top:0}#shade{align-items:center}#sheet{border-radius:22px}
+  footer{position:static;margin:10px 0 0;padding:10px 0;max-width:none;background:transparent;box-shadow:none}
+  body{padding-bottom:16px}#desk{position:sticky;top:12px}
+}
+@media(max-height:540px) and (min-width:610px){header{height:46px}main{display:grid;grid-template-columns:minmax(285px,.95fr) 1.1fr;gap:14px}#arena{padding:1px 15px}.bar{min-height:30px}#tip{padding:9px 11px;margin:0}#detail{font-size:12px}
+footer{position:static;margin:8px 0 0;padding:6px 0}body{padding-bottom:15px}#samples{margin-top:3px}.axis{display:none}.choices button{min-height:34px;font-size:12px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="30" height="32" viewBox="0 0 36 36"><path fill="#77f6d5" d="M35 0 29 14 5 34l6-13L1 24 19 12 15 19z"/><path fill="#76a7ff" d="M4 0 6 10l7 6 5-4zm14 25 12 10-5-16z"/></svg>双刃站位</div>
+  <span class="season">S19</span>
+  <div class="spacer"></div>
+  <button class="plain" data-action="guide" aria-label="打法手册"><i data-icon="guide"></i></button>
+  <button class="plain" data-action="settings" aria-label="对局设置"><i data-icon="settings"></i></button>
+</header>
+<main>
+<section id="arena">
+  <div class="bar"><h2><b class="dot red"></b>对手站位</h2><span id="origin">示例</span><div class="spacer"></div>
+    <button data-action="mirror" aria-label="左右镜像"><i data-icon="mirror"></i>换边</button>
+    <button data-action="edit"><i data-icon="edit"></i>标记</button>
+  </div>
+  <div class="surface">
+    <div class="axis"></div>
+    <div id="enemy" class="grid enemy"></div>
+    <div class="divider"><span>交战线</span></div>
+    <div id="ours" class="grid own"></div>
+    <div class="axis"></div>
+  </div>
+  <div class="bar"><h2><b class="dot"></b>我方推荐</h2><span id="level"></span><div class="spacer"></div>
+    <button data-action="setup" id="setup">编舞舞者 <i data-icon="arrow"></i></button>
+  </div>
+</section>
+<section id="desk">
+  <article id="tip"></article>
+  <div class="bar"><h2>对位方案</h2><div class="spacer"></div><button data-action="why">分析依据 <i data-icon="arrow"></i></button></div>
+  <div class="choices" id="modes"></div>
+  <div id="detail"></div>
+  <div id="samples" class="bar"><h2>练习局面</h2><div class="spacer"></div><button data-action="pic"><i data-icon="pic"></i>导入截图</button></div>
+  <div class="choices" id="scenes"></div>
+</section>
+</main>
+<footer>
+  <button class="secondary" data-action="edit"><i data-icon="target"></i>标记对手</button>
+  <button id="go" data-action="live"></button>
+</footer>
+<div id="shade" hidden><section role="dialog" aria-modal="true" aria-labelledby="title" id="sheet">
+  <div class="bar"><h2 id="title"></h2><div class="spacer"></div><button class="plain" data-action="close" aria-label="关闭"><i data-icon="close"></i></button></div>
+  <div id="body"></div>
+</section></div>
+<input type="file" id="file" accept="image/*" hidden>
+<div role="status" id="toast" hidden></div>
+<script>/* All indices are in battle view. Opponent 0 is far left, player 0 is front left. */
+(function (root) {
+  'use strict';
+  const col = i => i % 7, row = i => Math.floor(i / 7);
+  const cell = (c,r) => 7*r+c;
+  const mirror = i => cell(6-col(i),row(i));
+  const pos = i => 'ABCDEFG'[col(i)] + (row(i)+1);
+  const rot = (a,bottom) => bottom ? a.slice().reverse() : a.slice();
+  const enemy = {C:'主C', S:'副C', T:'主坦', X:'控制', F:'前排', B:'后排', U:'单位'};
+  const units = {yas:'亚索',yone:'永恩',garen:'盖伦',leo:'蕾欧娜',ks:'奎桑提',vie:'佛耶戈',kayn:'凯隐',ahri:'阿狸',tf:'卡牌',nid:'奈德丽'};
+  // Offset columns on alternating rows correspond to a pointy-top hex grid.
+  function dist(i,j) {
+    let x=col(i)-Math.floor(row(i)/2)-col(j)+Math.floor(row(j)/2), z=row(i)-row(j);
+    return Math.max(Math.abs(x),Math.abs(z),Math.abs(x+z));
+  }
+  function parse(board) {
+    const all=[];
+    board.forEach((e,i)=>{ if(e) all.push({e,i,c:col(i),r:row(i)}); });
+    const front=all.filter(t=>t.r>=2||t.e==='T'||t.e==='X');
+    const back=all.filter(t=>t.r<2&&t.e!=='T'&&t.e!=='X');
+    const mark=all.find(t=>t.e==='C');
+    // With no labelled carry, compare both possible backline wings. This is a guess.
+    function likelihood(t) {
+      const cover=all.filter(q=>q!==t && dist(t.i,q.i)<=1).length;
+      return (t.e==='S'?2:0)+(3-t.r)*1.5+cover*.65+Math.abs(t.c-3)*.20;
+    }
+    const possible=back.slice().sort((a,b)=>likelihood(b)-likelihood(a));
+    const target=mark||possible[0];
+    const split=possible.some(t=>target && Math.abs(t.c-target.c)>=4 &&
+      (t.e==='S'||(!mark && likelihood(t)>=likelihood(target)-1)));
+    return {all,front,back,mark,target,split};
+  }
+  const modes={
+    pull:['盖伦单顶','盖伦先接战，蕾欧娜退一排。给亚索留边路，让永恩从内侧跟进。'],
+    guard:['双坦护航','盖伦和蕾欧娜分担首轮伤害。双核站第二排吃盾，避开同一道控制。'],
+    deep:['沉底拉扯','坦克退至第二排，双核沉底。尝试让对手前移，等侧翼出现空当。'],
+    split:['双核分边','亚索走目标侧，永恩守另一侧。对手临时换边时，两路都有人接战。'],
+    solo:['亚索单顶','亚索先接敌，队友分散后撤。仅尝试对面边路空、亚索有保命装的局面。'],
+    bait:['卡牌单顶','卡牌先吸引火力，两侧后撤。可能直接损失卡牌，仅用作高风险对照。']
+  };
+  function formation(mode,side,offset,anchor,cfg) {
+    const flip=side==='right', edge=offset, inner=offset+1;
+    const a={}, free=new Set(Array.from({length:28},(_,i)=>i));
+    function put(id,c,r) {
+      const p=cell(c,r);
+      let slot=p;
+      if(!free.has(p)) {
+        slot=Array.from(free).sort((u,v)=> (dist(u,p)+Math.abs(row(u)-r)*4)-(dist(v,p)+Math.abs(row(v)-r)*4))[0];
+      }
+      free.delete(slot);
+      a[id]=flip?mirror(slot):slot;
+    }
+    const high=mode==='solo'||mode==='bait';
+    const alt=cfg.flex==='tf'?'tf':'ahri';
+    if(mode==='solo') put('yas',edge,0);
+    if(mode==='bait') put('tf',anchor,0);
+    put('garen',anchor,high?2:mode==='deep'?1:0);
+    if(mode!=='solo') put('yas',edge,mode==='guard'?1:mode==='deep'?3:2);
+    put('yone',mode==='split'?6:inner+(mode==='guard'?1:0),mode==='guard'?1:mode==='deep'||high?3:2);
+    put('leo',mode==='guard'?Math.max(1,anchor-1):4,high?2:mode==='guard'?0:1);
+    put('ks',5,high?3:mode==='split'?0:1);
+    put('vie',mode==='guard'?3:2,mode==='deep'||high?3:1);
+    put('kayn',mode==='split'?4:6,high||mode==='deep'?3:2);
+    if(mode!=='bait') put(alt,mode==='split'?3:5,3);
+    if(cfg.level===9) put('nid',4,mode==='guard'||mode==='split'?1:2);
+    return a;
+  }
+  // Heuristic trade-offs, not game combat probabilities. Score in the candidate's
+  // local left-facing view so equivalent input on the other wing gives equal scores.
+  function evaluate(p,mode,side,offset,anchor,cfg) {
+    const right=side==='right', toLocal=t=>right?6-t.c:t.c;
+    const primary=toLocal(p.target);
+    const alternate=p.back.filter(t=>t!==p.target && (!p.mark || t.e==='S'));
+    let best=primary;
+    if(!p.mark && p.split) for(const t of alternate) if(toLocal(t)<best) best=toLocal(t);
+    const lane=p.front.filter(t=>Math.abs(toLocal(t)-offset)<=1);
+    const threats=lane.filter(t=>t.e==='T'||t.e==='X');
+    const hard=threats.some(t=>t.e==='X');
+    const center=p.front.filter(t=>Math.abs(toLocal(t)-anchor)<=1).length;
+    const wall=p.front.length>=4 && lane.length>0;
+    const open=!lane.length;
+    const corner=p.target.r===0 && Math.abs(p.target.c-3)>=2;
+    const blocked=threats.length>0||lane.length>=2;
+    const units=formation(mode,side,offset,anchor,cfg);
+    const loc=i=>right?mirror(i):i;
+    const path=dist(loc(units.yas)+28,loc(p.target.i));
+    const first=p.front.filter(t=>dist(loc(t.i),loc(units.yas)+28) <=
+      dist(loc(t.i),loc(units.garen)+28)).length;
+    const shield=row(units.yas)<2;
+    const access= (p.split&&!p.mark ? 0 : (6-path)*.7) - Math.abs(best-offset)*2.7
+      + (best<3?4:0) + (open?5:0) - offset*1.4;
+    const pressure=threats.length*3.1+lane.length*1.2+first*.8;
+    let score=access+Math.min(3,center)*1.25-Math.abs(anchor-2)*.9
+      -pressure*(shield ? .55 : 1);
+    switch(mode) {
+      case 'pull': score+=6+(corner?3:0)-(wall?3:0)-(blocked?2:0); break;
+      case 'guard': score+=1+(wall?4:0)+(blocked?5:0)+(hard?3:0)+(cfg.risk==='safe'?6:0); break;
+      case 'deep': score+=(wall?7:1)+(wall && p.front.length>=5?6:0)+(corner?1:0)-(hard?5:0); break;
+      case 'split': score+=(p.split?15:-2)+(cfg.switches?12:0);break;
+      case 'solo': score+=open&&corner&&p.front.length>=2&&best<=1?14:-14; break;
+      case 'bait': score+=wall&&!hard&&best<=2?12:-12; break;
+    }
+    if(cfg.switches && mode!=='split') score-=Math.abs(3-best)*1.3;
+    return {mode,side,units,score,open,blocked,hard,edge:offset,anchor,first,
+      risk:mode==='solo'||mode==='bait',pressure};
+  }
+  function solve(board,cfg={}) {
+    const p=parse(board);
+    if(!p.target) return null;
+    const best={};
+    const prefer=p.target.c===3 ? (board.join('.')>board.map((_,i)=>board[mirror(i)]).join('.')?'right':'left') :
+      (p.target.c>3?'right':'left');
+    for(const mode of Object.keys(modes)){
+      if(mode==='bait'&&cfg.flex!=='tf') continue;
+      if((mode==='solo'||mode==='bait')&&(cfg.risk!=='bold'||!p.mark)) continue;
+      for(const side of ['left','right']) for(const offset of [0,1]) for(const anchor of [2,3]){
+        let x=evaluate(p,mode,side,offset,anchor,cfg);
+        if(!best[mode]||x.score>best[mode].score||
+           (x.score===best[mode].score && x.side===prefer && best[mode].side!==prefer)) best[mode]=x;
+      }
+    }
+    const plans=Object.values(best).sort((a,b)=>b.score-a.score);
+    for(const x of plans) {
+      const dir=x.side==='left'?'左':'右';
+      x.dir=dir;
+      x.title=modes[x.mode][0];
+      x.reason=modes[x.mode][1];
+      x.call=x.mode==='split'?'亚索走'+dir:dir+'路'+(x.mode==='guard'?(x.hard?'避控':'护航'):x.mode==='deep'?'后撤':x.mode==='solo'?'抢位':x.mode==='bait'?'诱敌':x.edge?'内切':'切入');
+      x.read=(p.mark?'主 C 在 ':p.split?'目标不明，暂看 ':'推测目标在 ')+pos(p.target.i)+'，'+
+        (x.hard?dir+'路有控制':x.blocked?dir+'路前排较厚':x.open?dir+'路外侧有空位':dir+'路有前排')+'。';
+      x.warning=x.risk?'高风险 · 首轮可能被集火':!p.mark?'位置推测 · 请点选主 C':p.split?'双侧都有输出，注意换边':'以开战前最后站位为准';
+    }
+    return {plans,...p};
+  }
+  function scan(raw,bottom) {return rot(raw,bottom).map((v,i)=>v?(i<14?'B':'F'):'');}
+  function marked(a,i,role) {
+    const b=a.slice();
+    if(role==='C'||role==='S') b.forEach((t,j)=>{if(t===role) b[j]=j<14?'B':'F';});
+    b[i]=role; return b;
+  }
+  function sample(n=0){
+    const a=Array(28).fill('');
+    const data=[
+      {0:'B',4:'B',5:'S',6:'C',16:'F',21:'X',23:'T',24:'F'},
+      {0:'C',1:'B',3:'B',6:'S',22:'F',23:'T',24:'F',26:'F'},
+      {1:'B',6:'C',10:'B',21:'F',22:'F',24:'F',26:'T',27:'X'},
+      {0:'C',1:'B',4:'B',21:'F',22:'F',23:'F',24:'F',25:'T',27:'F'}
+    ][n];
+    for(const i in data) a[+i]=data[i];
+    return a;
+  }
+  const api={col,row,mirror,pos,rot,enemy,units,dist,parse,modes,solve,scan,marked,sample};
+  if(typeof module!=='undefined') module.exports=api;
+  else root.Twin=api;
+})(this);
+</script><script>(function(){
+  const glyphs={
+    blade:'<path d="M21 3 17 4 6 15l3 3L20 7zM4 13l7 7M3 21l4-4"/>',
+    target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/>',
+    scan:'<path d="M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3M3 16v3q0 2 2 2h3m8 0h3q2 0 2-2v-3M2 12h20M8 9h8m-8 6h8"/>',
+    settings:'<path d="M3 6h4m4 0h10M3 18h9m4 0h5M3 12h12m4 0h2"/><circle cx="9" cy="6" r="2"/><circle cx="14" cy="18" r="2"/><circle cx="17" cy="12" r="2"/>',
+    guide:'<path d="M12 6Q8 3 2 5v14q5-2 10 1 5-3 10-1V5Q16 3 12 6v14"/>',
+    close:'<path d="m6 6 12 12M6 18 18 6"/>',
+    arrow:'<path d="m9 5 7 7-7 7"/>',
+    pic:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m4 18 5-5 3 3 4-5 5 6"/>',
+    mirror:'<path d="M12 2v20M8 6 2 17h6zM16 6l6 11h-6z"/>',
+    edit:'<path d="M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4"/>',
+    reset:'<path d="M3 4v6h6M3.5 10a9 9 0 1 1 2 8"/>',
+    crown:'<path d="m3 6 5 4 4-6 4 6 5-4-2 11H5zM6 20h12"/>',
+    shield:'<path d="m12 2 9 4-1 8q-1 4-8 8-7-4-8-8L3 6zM12 7v9m-4-5h8"/>',
+    control:'<path d="M2 12h5l3-8 4 16 3-8h5"/>',
+    chevrons:'<path d="m4 8 8-5 8 5M4 15l8-5 8 5M4 22l8-5 8 5"/>',
+    stop:'<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/>',
+    add:'<path d="M4 12h16M12 4v16"/>',
+    erase:'<path d="m3 14 11-11 7 7-11 11H8l-5-5zM7 10l7 7m-4 4h11"/>',
+    bolt:'<path d="M14 2 4 14h7l-1 8 10-12h-7z"/>',
+    tick:'<path d="m4 12 5 5L20 6"/>',
+    swap:'<path d="M3 7h17l-4-4m5 14H4l4 4"/>'
+  };
+  function icon(key){return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+glyphs[key]+'</svg>'}
+  const abbrev={ks:'奎桑',leo:'日女',kayn:'凯隐',vie:'佛爷',nid:'豹女'};
+  function board(cells,ours=false,edit=false,selected=-1){
+    const keys=ours?Twin.units:Twin.enemy;
+    let s='';
+    for(let i=0;i<28;i++){
+      const key=cells[i], detail=keys[key]||'空位';
+      const role=ours?(key==='yas'||key==='yone'?key:['leo','garen','ks'].includes(key)?'tank':'other'):key;
+      const label=ours?(abbrev[key]||detail):({F:'前',B:'后',U:'兵',T:'坦',X:'控'}[key]||detail);
+      const sym=!ours?({C:'crown',S:'blade',T:'shield',X:'control'}[key]):({yas:'blade',yone:'bolt',garen:'shield'}[key]);
+      const tag=edit?'button':'div';
+      s+='<'+tag+' class="hex '+(key?'piece '+role:'')+(selected===i?' selected':'')+'" data-cell="'+i+'" aria-label="'+Twin.pos(i)+' '+detail+'">'+
+        (key?'<span>'+(sym?icon(sym):'')+label+'</span>':'')+'</'+tag+'>';
+    }
+    return s;
+  }
+  function allies(plan){
+    const cells=Array(28).fill('');
+    if(plan) for(const key in plan.units) cells[plan.units[key]]=key;
+    return cells;
+  }
+  Object.assign(window,{icon,board,allies});
+})();
+</script><script>'use strict';
+const $=id=>document.getElementById(id);
+const {sample,solve,pos,rot,mirror,units,enemy,marked,scan}=Twin;
+const native=window.Native;
+const defaults={level:8,risk:'auto',flex:'ahri',bottom:true,color:0,switches:false};
+let cfg={...defaults}, scene=0, cells=sample(), active=0, origin='示例', running=!!(native&&native.isRunning());
+let result,plan,editor=null,role='C',draft,modal='',pic='',timer;
+const labels=['右角空档','双 C 分边','控制封边','前排铺满'];
+const styleNames={safe:'保守',auto:'均衡',bold:'激进'};
+try{
+  const saved=JSON.parse(localStorage.getItem('s19v1'));
+  if(saved){
+    cfg={...defaults,...saved.cfg};
+    cells=saved.cells;origin=saved.origin;scene=saved.scene;
+  }
+}catch(e){}
+function save(){
+  try{localStorage.setItem('s19v1',JSON.stringify({cfg,cells,origin,scene}));}catch(e){}
+}
+function toast(t){
+  clearTimeout(timer);$('toast').textContent=t;$('toast').hidden=false;
+  timer=setTimeout(()=>$('toast').hidden=true,2800);
+}
+document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon));
+document.querySelectorAll('.axis').forEach(el=>el.innerHTML=[...'ABCDEFG'].map(c=>'<span>'+c+'</span>').join(''));
+const keys=['yas','yone','garen'];
+const coords=p=>'<div class="coords">'+keys.map(k=>'<strong class="'+k+'">'+units[k]+' <b>'+pos(p.units[k])+'</b></strong>').join('')+'</div>';
+const buttons=(ary,key,index)=>ary.map((t,i)=>'<button data-'+key+'="'+i+'" class="'+(i===index?'active':'')+'">'+t+'</button>').join('');
+function paint(){
+  result=solve(cells,cfg);
+  plan=result&&result.plans[active];
+  $('origin').textContent=origin+' · '+cells.filter(Boolean).length+' 人';
+  $('level').textContent=cfg.level+' 人 · '+styleNames[cfg.risk];
+  $('enemy').innerHTML=board(cells,false,true);
+  $('ours').innerHTML=board(allies(plan),true);
+  $('tip').innerHTML=plan?
+    '<h1>'+plan.call+'<span>'+(active?'备选 · ':'' )+plan.title+'</span></h1>'+coords(plan)+
+    '<div class="note">'+plan.read+(plan.risk?' <b style="color:#ffbd88">高风险</b>':!result.mark?'请标主 C':'')+'</div>':
+    '<h1>先标一个敌方主 C</h1><div class="note">点上半场任意格，补充主坦和控制可改善建议。</div>';
+  $('detail').textContent=plan?plan.reason:'等待对手站位';
+  $('modes').innerHTML=result?buttons(result.plans.map(x=>x.title+(x.risk?' !':'')),'mode',active):'';
+  $('scenes').innerHTML=buttons(labels,'scene',scene);
+  $('go').className=running?'running':'';
+  $('go').innerHTML=icon(running?'stop':'scan')+(running?'停止屏幕分析':native?'开启实时分析':'预览实时浮窗');
+  save();
+}
+function show(id,title,html){
+  modal=id;$('title').textContent=title;$('body').innerHTML=html;$('shade').hidden=false;
+  document.body.style.overflow='hidden';$('sheet').scrollTop=0;
+}
+function closeSheet(){
+  if(!modal) return false;
+  $('shade').hidden=true;document.body.style.overflow='';modal='';pic='';$('body').innerHTML='';
+  return true;
+}
+window.handleBack=closeSheet;
+window.onCaptureState=(v,m)=>{running=v;paint();toast(m)};
+const action=(k,t,cl='cta')=>'<button data-action="'+k+'" class="'+cl+'">'+t+'</button>';
+const roles=['C','T','X','S','F','B',''];
+function edit(initial=cells,bottom=false,info=''){
+  editor={raw:rot(initial,bottom),bottom};
+  role='C';
+  show('edit','标记对手', (pic?'<img class="pic" alt="复盘截图" src="'+pic+'">':'')+
+    '<div class="seg" id="view"></div><p id="orientation"></p>'+
+    '<div class="grid enemy" id="draft"></div><div class="choices" id="tools"></div>'+
+    '<div class="line">'+action('clear','清空','')+action('flip','左右换边','')+action('pic','导入截图','')+'</div>'+
+    '<p id="notice">'+(info||'先选标签，再点棋盘。再点一次可移除。')+'</p>'+action('commit','查看我方站位'));
+  drawEditor();
+}
+function drawEditor(){
+  $('view').innerHTML=buttons(['对手在上','对手在下'],'view',editor.bottom?1:0);
+  $('orientation').textContent=editor.bottom?'按画面原样点。应用后自动转 180°，近处为后排。':'按交战方向点，最上方是敌方后排。';
+  $('draft').innerHTML=board(editor.raw,false,true);
+  $('tools').innerHTML=buttons(roles.map(k=>enemy[k]||'擦除'),'role',roles.indexOf(role));
+}
+function settings(){
+  draft={...cfg};
+  const choices={level:['8 人','9 人 · 补豹女'],flex:['阿狸','卡牌'],risk:['保守','均衡','激进'],switches:['按当前站位','防临场换边'],bottom:['对手在上','对手在下'],color:['自动','红血条','绿血条']};
+  const titles={level:'人口',flex:'功能位',risk:'推荐偏好',switches:'对手习惯',bottom:'实时侦察视角',color:'血条颜色'};
+  show('settings','对局设置',Object.keys(choices).map(k=>'<h3>'+titles[k]+'</h3><div class="seg" id="'+k+'Opts"></div>'+
+    (k==='risk'?'<p>激进允许亚索单顶和卡牌单顶。需先手动标出主 C，并自行确认保命装。</p>':'')+
+    (k==='bottom'?'<p>对手在下时旋转 180°，所有建议均按回到自己棋盘后的方向显示。</p>':'')).join('')+
+    action('apply','保存设置'));
+  const opts={level:[8,9],flex:['ahri','tf'],risk:['safe','auto','bold'],switches:[false,true],bottom:[false,true],color:[0,1,2]};
+  for(const k in opts) {
+    const box=$(k+'Opts');
+    const paintOpts=()=>box.innerHTML=buttons(choices[k],'value',opts[k].indexOf(draft[k]));
+    paintOpts();
+    box.onclick=e=>{const b=e.target.closest('button');if(b){draft[k]=opts[k][+b.dataset.value];paintOpts()}};
+  }
+}
+function why(){
+  if(!result) return edit();
+  const flipped=solve(cells.map((_,i)=>cells[mirror(i)]),cfg).plans[0];
+  show('why','为什么这样站','<h3>'+plan.call+' · '+plan.title+'</h3><p>'+plan.read+plan.reason+'</p>'+coords(plan)+
+    '<h3>首轮接战</h3><p>按开战前静态距离，敌方前两排及标记威胁中，约有 '+plan.first+' 名棋子离亚索不比离盖伦远。'+
+    (plan.first>=2?'注意多路集火，可比较双坦方案。':'注意两侧是否有控制补位。')+'</p>'+
+    '<h3>编舞师开局收益</h3><p>'+keys.map(k=>units[k]+' · '+(plan.units[k]<14?'护盾':'增伤')).join('　')+'</p>'+
+    '<h3>如果对手整队左右换边</h3><p>'+flipped.call+' · '+flipped.title+'。按下方坐标调整，若只移动了主 C，请在棋盘重新点选目标。</p>'+coords(flipped)+
+    '<h3>怎么取舍</h3><p>本局比较 '+result.plans.length*8+' 种摆法，按目标距离、侧翼拥挤度、前排接战和控制标记排序。权重是经验值，不代表胜率。没有模拟技能释放、装备、仇恨和真实寻路。</p>'+
+    '<div class="notice">'+plan.warning+'</div>'+action('close','知道了'));
+}
+function guide(){
+  show('guide','编舞双核打法',
+    '<h4>01　先看对方主 C，再看谁挡路</h4><p>以回到自己棋盘的方向为准。点敌方棋盘可标主 C，点「标记」补主坦和控制。A 到 G 从左往右，己方 1 排在最前，4 排在最底。日女是蕾欧娜，奎桑是奎桑提，佛爷是佛耶戈。</p>'+
+    '<h4>02　亚索找直线，永恩找邻位</h4><p>亚索向前突刺，第三次施法击飞当前目标。永恩连击目标及附近至多两人，最后重击主目标。优先找同侧缺口，让永恩在内侧收割。两人都可能先打前排。</p>'+
+    '<h4>03　第二排还是第三排</h4><p>编舞启动时前两排吃盾，后两排获得增伤。看到控制封边就让坦克先接，双核错列。对手前排少，试盖伦单顶拉人。前排铺满，再考虑沉底等对手先走。</p>'+
+    '<h4>04　特殊摆法</h4><p>复盘里出现过亚索单顶。只在侧翼空、亚索能扛第一波时考虑。卡牌单顶是实验性诱饵，需在设置里选择卡牌和激进。没有标主 C 时，两种高风险方案都不参与。</p>'+
+    '<h4>05　悬浮窗怎么用</h4><p>开启后只共享目标画面，横屏侦察。点「校准」拖动标线贴合血条中心。点「标记」在缩略棋盘上标主 C，手动标记即锁定。也可以直接点「锁定」保留本轮，回到自己棋盘按建议摆放。再看下一家时点「继续」。</p>'+
+    '<div class="notice">仅供复盘及规则允许的场景。实时分析可能违反游戏规则。画面只在本机处理，不上传、不保存，不会自动操作。</div>'+
+    '<p>来源参考 S19 棋子与编舞机制、公开对局截图。采用本地视觉与规则评分，未获得 AlphaJCC 模型或程序。仅估算占位，无法识别具体英雄、星级或装备。</p>'+action('close','回到棋盘'));
+}
+function live(){
+  if(running){native.stopCapture();return}
+  if(native){native.startCapture(JSON.stringify(cfg));return}
+  const p=plan||solve(sample(),cfg).plans[0];
+  show('demo','安卓浮窗预览','<p>浏览器中使用当前棋盘演示。安装安卓版并授权共享画面后，可在同一台手机实时查看建议。</p>'+
+    '<div id="demo"><div class="line"><b class="em">'+p.call+'</b>'+p.title+'</div>'+coords(p)+'<div class="grid own">'+board(allies(p),true)+'</div></div>'+
+    '<p>拖动标题调整位置。先校准血条，再点标记确认主 C，回到己方前锁定建议。</p>'+action('guide','阅读打法'));
+}
+function imageImport(file){
+  if(!file) return;
+  const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{
+    URL.revokeObjectURL(url);
+    if(img.width<=img.height){toast('请选择横屏棋盘截图');return}
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.min(img.width,1024);canvas.height=Math.round(img.height*canvas.width/img.width);
+    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+    pic=canvas.toDataURL('image/jpeg',.96);
+    readPic(cfg.bottom);
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);toast('无法读取图片')};
+  img.src=url;
+}
+function readPic(bottom){
+  let raw=[];
+  if(native) try{raw=JSON.parse(native.detect(pic,bottom,cfg.color))}catch(e){}
+  const count=raw.filter(Boolean).length;
+  edit(count?scan(raw,bottom):Array(28).fill(''),bottom,count?'发现 '+count+' 个疑似单位。请标出主 C，检查遗漏。':native?'未检出稳定血条，请切换半场或手动标记。':'浏览器模式请参照截图点选，安卓端可检测血条。');
+}
+$('file').onchange=e=>{imageImport(e.target.files[0]);e.target.value=''};
+$('shade').onclick=e=>{if(e.target===$('shade'))closeSheet()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+const actions={
+  guide,why,live,settings,setup:settings,edit:()=>edit(),close:closeSheet,
+  pic:()=>$('file').click(),
+  apply(){cfg=draft;active=0;closeSheet();paint();if(running)native.updateConfig(JSON.stringify(cfg));toast('设置已保存')},
+  clear(){editor.raw.fill('');drawEditor()},
+  flip(){editor.raw=editor.raw.map((_,i)=>editor.raw[mirror(i)]);drawEditor()},
+  commit(){
+    if(!editor.raw.some(Boolean))return toast('请至少标一个目标');
+    cells=rot(editor.raw,editor.bottom);origin=pic?'截图':'手动';scene=-1;active=0;closeSheet();paint();
+  },
+  mirror(){cells=cells.map((_,i)=>cells[mirror(i)]);active=0;scene=-1;origin='镜像';paint()}
+};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const d=b.dataset;
+  if(d.action) return actions[d.action]();
+  if(d.mode!=null){active=+d.mode;paint()}
+  if(d.scene!=null){scene=+d.scene;cells=sample(scene);origin='示例';active=0;paint()}
+  if(d.role!=null){role=roles[+d.role];drawEditor()}
+  if(d.view!=null&&editor.bottom!==!!+d.view){
+    if(pic) return readPic(!!+d.view);
+    editor.bottom=!!+d.view;drawEditor();
+  }
+  if(d.cell!=null){
+    const i=+d.cell;
+    if(b.closest('#enemy')){
+      cells=marked(cells,i,'C');origin='手动';active=0;scene=-1;paint();
+    }else{
+      editor.raw=marked(editor.raw,i,editor.raw[i]===role?'':role);
+      drawEditor();
+    }
+  }
+});
+const wide=matchMedia('(min-width:720px), (max-height:540px) and (min-width:610px)');
+function layout(){(wide.matches?$('desk'):document.body).appendChild(document.querySelector('footer'))}
+wide.addListener(layout);layout();paint();
+</script>
+</body>
+</html>

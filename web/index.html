@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>双刃站位 · S19 编舞舞者</title>
+<link rel="stylesheet" href="board.css">
+<link rel="stylesheet" href="main.css">
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="30" height="32" viewBox="0 0 36 36"><path fill="#77f6d5" d="M35 0 29 14 5 34l6-13L1 24 19 12 15 19z"/><path fill="#76a7ff" d="M4 0 6 10l7 6 5-4zm14 25 12 10-5-16z"/></svg>双刃站位</div>
+  <span class="season">S19</span>
+  <div class="spacer"></div>
+  <button class="plain" data-action="guide" aria-label="打法手册"><i data-icon="guide"></i></button>
+  <button class="plain" data-action="settings" aria-label="对局设置"><i data-icon="settings"></i></button>
+</header>
+<main>
+<section id="arena">
+  <div class="bar"><h2><b class="dot red"></b>对手站位</h2><span id="origin">示例</span><div class="spacer"></div>
+    <button data-action="mirror" aria-label="左右镜像"><i data-icon="mirror"></i>换边</button>
+    <button data-action="edit"><i data-icon="edit"></i>标记</button>
+  </div>
+  <div class="surface">
+    <div class="axis"></div>
+    <div id="enemy" class="grid enemy"></div>
+    <div class="divider"><span>交战线</span></div>
+    <div id="ours" class="grid own"></div>
+    <div class="axis"></div>
+  </div>
+  <div class="bar"><h2><b class="dot"></b>我方推荐</h2><span id="level"></span><div class="spacer"></div>
+    <button data-action="setup" id="setup">编舞舞者 <i data-icon="arrow"></i></button>
+  </div>
+</section>
+<section id="desk">
+  <article id="tip"></article>
+  <div class="bar"><h2>对位方案</h2><div class="spacer"></div><button data-action="why">分析依据 <i data-icon="arrow"></i></button></div>
+  <div class="choices" id="modes"></div>
+  <div id="detail"></div>
+  <div id="samples" class="bar"><h2>练习局面</h2><div class="spacer"></div><button data-action="pic"><i data-icon="pic"></i>导入截图</button></div>
+  <div class="choices" id="scenes"></div>
+</section>
+</main>
+<footer>
+  <button class="secondary" data-action="edit"><i data-icon="target"></i>标记对手</button>
+  <button id="go" data-action="live"></button>
+</footer>
+<div id="shade" hidden><section role="dialog" aria-modal="true" aria-labelledby="title" id="sheet">
+  <div class="bar"><h2 id="title"></h2><div class="spacer"></div><button class="plain" data-action="close" aria-label="关闭"><i data-icon="close"></i></button></div>
+  <div id="body"></div>
+</section></div>
+<input type="file" id="file" accept="image/*" hidden>
+<div role="status" id="toast" hidden></div>
+<script src="engine.js"></script><script src="board.js"></script><script src="main.js"></script>
+</body>
+</html>
